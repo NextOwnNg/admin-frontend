@@ -8,7 +8,7 @@ import type { Severity } from '@/lib/copy/status'
 export type TargetType =
   'account' | 'listing' | 'comment' | 'feed_post' | 'message' | 'transaction' | 'case' | 'settings'
 
-export type ReasonKind = 'violation' | 'decision' | 'rejection'
+export type ReasonKind = 'violation' | 'decision' | 'rejection' | 'promotion'
 
 /** `GET /admin/reason-codes`. Draft codes (design §5.3) until the API serves the real list. */
 export type ReasonCode = {

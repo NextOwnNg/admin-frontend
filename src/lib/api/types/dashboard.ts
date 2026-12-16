@@ -48,4 +48,18 @@ export type DashboardData = {
     minutesPerCompleted: Unmeasured
     costPerCompleted: Unmeasured
   }
+  /** Promoted listings (design 2026-12-16 §7.5): counts as the backend reports them */
+  promotion: {
+    started: number
+    runningNow: number
+    /** As of dataThrough, for the share */
+    activeListings: number
+    /** Promotions paid in the range, at prices paid, as the provider reported */
+    paidKobo: number
+    offers: {
+      promoted: { listings: number; offers: number }
+      ordinary: { listings: number; offers: number }
+    }
+    weekly: { weekStart: string; started: number; paidKobo: number }[]
+  }
 }

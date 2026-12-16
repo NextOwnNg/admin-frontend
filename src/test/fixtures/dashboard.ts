@@ -71,6 +71,17 @@ export function sampleDashboard(overrides: Partial<DashboardData> = {}): Dashboa
       minutesPerCompleted: { value: null, reason: 'Needs time tracking from the operations team.' },
       costPerCompleted: { value: null, reason: 'Needs variable operating cost inputs from the operations team.' },
     },
+    promotion: {
+      started: 12,
+      runningNow: 5,
+      activeListings: 40,
+      paidKobo: 3_600_000,
+      offers: { promoted: { listings: 10, offers: 24 }, ordinary: { listings: 100, offers: 110 } },
+      weekly: [
+        { weekStart: '2026-10-26', started: 5, paidKobo: 1_500_000 },
+        { weekStart: '2026-11-02', started: 7, paidKobo: 2_100_000 },
+      ],
+    },
     ...overrides,
   }
 }

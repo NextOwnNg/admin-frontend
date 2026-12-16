@@ -29,6 +29,7 @@ export const AUDIT_ACTIONS: Record<string, { label: string; verb: string }> = {
   approve_listing: { label: 'Listing approved', verb: 'approved' },
   reject_listing: { label: 'Listing rejected', verb: 'rejected' },
   overturn_review: { label: 'Review overturned', verb: 'overturned the review of' },
+  end_promotion: { label: 'Promotion ended', verb: 'ended the promotion on' },
 }
 
 /** `"Tunde Bakare hid comment C-5501"` */

@@ -93,6 +93,11 @@ To change role, choose **Sign out** at the top right and sign in again.
    - **Expected:** "Rejected. L-5234 is back with the seller as a draft." The reason **Something else** won't continue without a message.
    - Open `L-5235`. **Expected:** "Approved by Tunde Bakare …", and no way for a moderator to overturn it.
 
+7. **Hide a promoted listing.**
+   - Open case `NX-000210` and choose **Hide content** with the reason **Misleading listing (S3)**, then **Continue**.
+   - **Expected:** the confirmation adds "Its promotion pauses while the listing is hidden. Paid days aren't used."
+   - Confirm, then open the listing `L-4502`. **Expected:** Promotion reads "Waiting: hidden by moderation".
+
 ## 3. Administrator (Ngozi Adeyemi)
 
 1. **Sign in as the administrator.**
@@ -167,6 +172,19 @@ To change role, choose **Sign out** at the top right and sign in again.
    - Open `L-5237` (rejected) and overturn it with **Rejected in error**. **Expected:** the listing is Active.
    - In **Moderation log**, filter by **Review overturned**. **Expected:** "Ngozi Adeyemi overturned the review of Standing fan".
 
+10. **Answer a promotion question.** A seller says they paid and quotes a reference.
+    - Open **Listings** and search `CHK-77Q2LM`.
+    - **Expected:** one listing, `L-5209`. Its Promotion section lists an earlier promotion: "checkout not paid within an hour · checkout reference CHK-77Q2LM". The console has no payment for it; escalate to whoever handles the payment provider's dashboard.
+    - Open `L-5201`. **Expected:** "Running · ends … left", "7 days · ₦3,000", "Paid, provider reference …", and a **Promoted** badge.
+11. **End a promotion.**
+    - On `L-5201`, choose **End promotion**, the reason **Breaks advertising rules**, and a message.
+    - **Expected:** a preview of what the seller sees, then a confirmation that says the unused days are lost and this console can't refund them.
+    - Confirm. **Expected:** "Promotion ended.", the listing still Active, and "ended by Ngozi Adeyemi" under Earlier promotions. **Moderation log** shows "Ngozi Adeyemi ended the promotion on iPhone 13 Pro, 256 GB".
+12. **Change promotion packages.**
+    - Open **Settings**, then **Edit Promotion packages**. Change the 7-day price to `3500`, then **Save**.
+    - **Expected:** "7-day package: ₦3,000 → ₦3,500" and "Promotions already bought keep the days and price paid." Give a reason and save.
+    - Open **Dashboard**. **Expected:** a **Promotion** section with the total paid "As reported by the payment provider" and the offers comparison marked "For comparison only".
+
 ## 4. What must not be possible
 
 | Test | How to try it | Expected |
@@ -176,6 +194,7 @@ To change role, choose **Sign out** at the top right and sign in again.
 | **ADM-T-03:** every privileged action needs a reason | Open any action, such as **Hide content** on `NX-000216`, and choose **Continue** without a reason | The dialog asks for a reason and doesn't continue |
 | **ADM-T-04:** non-staff can't get in | Sign in as `member@nextown.test` with `Pilot-2026!` | "This account can't sign in here." You stay on the sign-in page. A wrong password, or an email with no account, reads "That email and password don't match." either way |
 | **ADM-T-05:** two moderators on one case | **Staging only.** The mock keeps its data per browser tab, so two windows can't share a case. Two moderators open the same case; the first hides the content, then the second tries an action | The second gets "This case changed since you opened it." and nothing is overwritten |
+| **No money controls** | As the administrator, open `L-5201`, `L-5212` and `L-5214`. Look for anything that refunds, marks a promotion paid, adds days or makes a free promotion | There is none. The console only shows payment state and can end a promotion |
 | **ADM-T-06:** idle sign-out | Signed in, open a case and leave the console untouched. The timeout is 30 minutes, with a warning 60 seconds before it | "You'll be signed out soon", with a countdown and **Stay signed in**. If you let it run out, you're signed out and the case data is gone from the screen. Signing in again returns you to the same case |
 
 Also check:

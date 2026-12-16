@@ -20,7 +20,7 @@ const HEADERS: Record<RecordKind, [string, string[]]> = {
   items: ['Items', ['Item', 'Item ID', 'Owner', 'Category', 'Availability']],
   listings: [
     'Listings',
-    ['Listing', 'Listing ID', 'Seller', 'Asking price', 'Modes', 'Status', 'Quick Sell', 'Moderation'],
+    ['Listing', 'Listing ID', 'Seller', 'Asking price', 'Modes', 'Status', 'Quick Sell', 'Moderation', 'Promotion'],
   ],
   offers: ['Offers', ['Offer', 'Listing', 'From → to', 'Current version', 'Status', 'Expires']],
   transactions: ['Transactions', ['Transaction', 'Participants', 'Status', 'Exception', 'Created']],
@@ -207,5 +207,45 @@ describe('record filters follow the pilot settings (Phase C design §4.5)', () =
     const area = screen.getByRole('combobox', { name: 'Area' })
     await waitFor(() => expect(within(area).getByRole('option', { name: 'Ojodu' })).toBeInTheDocument())
     expect(within(area).queryByRole('option', { name: 'Ojota' })).not.toBeInTheDocument()
+  })
+})
+
+describe('promotion in the listings browser (design 2026-12-16 §5.2)', () => {
+  const rows = async () =>
+    within(await screen.findByRole('grid', { name: 'Listings' }))
+      .getAllByRole('row')
+      .slice(1)
+
+  it('filters listings by promotion', async () => {
+    await signInAs('moderator')
+    renderWithProviders(routes, { initialPath: '/records/listings?promotion=running' })
+    await waitFor(async () => expect(await rows()).toHaveLength(5))
+    for (const row of await rows()) expect(row).toHaveTextContent(/Running · .+ left/)
+  })
+
+  it('finds a listing by its payment reference', async () => {
+    await signInAs('moderator')
+    renderWithProviders(routes, { initialPath: '/records/listings' })
+    const search = await screen.findByRole('searchbox', { name: 'Search listings by ID, name or payment reference' })
+    await userEvent.type(search, 'chk-77q2lm{Enter}')
+    await waitFor(async () => expect(await rows()).toHaveLength(1))
+    expect((await rows())[0]).toHaveTextContent('Samsung Galaxy S21')
+  })
+
+  it('names payment references in the listings search only', async () => {
+    await signInAs('moderator')
+    renderWithProviders(routes, { initialPath: '/records/listings' })
+    expect(await screen.findByPlaceholderText('Search by ID, name or payment reference')).toBeInTheDocument()
+  })
+})
+
+describe('final review fixes', () => {
+  it('says Ended in the Promotion column when filtering by ended', async () => {
+    await signInAs('moderator')
+    renderWithProviders(routes, { initialPath: '/records/listings?promotion=ended' })
+    const grid = await screen.findByRole('grid', { name: 'Listings' })
+    const rows = within(grid).getAllByRole('row').slice(1)
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) expect(row).toHaveTextContent('Ended')
   })
 })

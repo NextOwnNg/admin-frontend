@@ -97,8 +97,8 @@ export function RecordBrowser({ kind }: { kind: RecordKind }) {
             />
             <input
               type="search"
-              aria-label={`Search ${config.noun} by ID or name`}
-              placeholder="Search by ID or name"
+              aria-label={`Search ${config.noun} by ${config.searchFinds ?? 'ID or name'}`}
+              placeholder={`Search by ${config.searchFinds ?? 'ID or name'}`}
               maxLength={80}
               value={text}
               onChange={(e) => setText(e.target.value)}

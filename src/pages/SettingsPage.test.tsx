@@ -25,6 +25,7 @@ const SECTIONS = [
   'Photo limits',
   'Content rules',
   'Support contacts',
+  'Promotion packages',
 ]
 
 const section = (name: string) => screen.findByRole('region', { name })
@@ -329,5 +330,66 @@ describe('pilot settings (ADM-FE-09, Phase C design §4.5)', () => {
     await signInAs('moderator')
     renderWithProviders(routes, { initialPath: '/settings' })
     expect(await screen.findByText("You don't have permission to view this page")).toBeInTheDocument()
+  })
+})
+
+describe('promotion packages (design 2026-12-16 §5.5)', () => {
+  it('shows the packages', async () => {
+    await open()
+    const region = await section('Promotion packages')
+    expect(within(region).getByText('3 days · ₦1,500')).toBeInTheDocument()
+    expect(within(region).getByText('14 days · ₦5,000')).toBeInTheDocument()
+  })
+
+  it('changes a package price with a confirmation that keeps bought promotions', async () => {
+    const { container } = await open()
+    const region = await edit('Promotion packages')
+    const price = within(region).getByRole('spinbutton', { name: 'Price for package 2 (₦)' })
+    await userEvent.clear(price)
+    await userEvent.type(price, '3500')
+    await expectNoA11yViolations(container)
+    const { dialog, confirm } = await saveWithReason(region)
+    expect(dialog).toHaveTextContent('7-day package: ₦3,000 → ₦3,500')
+    expect(dialog).toHaveTextContent('Promotions already bought keep the days and price paid.')
+    await expectNoA11yViolations(dialog)
+    await userEvent.click(confirm)
+    expect(await within(await section('Promotion packages')).findByText('7 days · ₦3,500')).toBeInTheDocument()
+  })
+
+  it('adds a package', async () => {
+    await open()
+    const region = await edit('Promotion packages')
+    await userEvent.click(within(region).getByRole('button', { name: 'Add package' }))
+    await userEvent.type(within(region).getByRole('spinbutton', { name: 'Days for package 4' }), '21')
+    await userEvent.type(within(region).getByRole('spinbutton', { name: 'Price for package 4 (₦)' }), '8000')
+    const { dialog } = await saveWithReason(region)
+    expect(dialog).toHaveTextContent('Added package: 21 days · ₦8,000')
+  })
+
+  it('refuses a repeated number of days on the field', async () => {
+    await open()
+    const region = await edit('Promotion packages')
+    const days = within(region).getByRole('spinbutton', { name: 'Days for package 2' })
+    await userEvent.clear(days)
+    await userEvent.type(days, '3')
+    await userEvent.click(within(region).getByRole('button', { name: 'Save' }))
+    expect(await within(region).findByText('Each package needs a different number of days.')).toBeInTheDocument()
+  })
+
+  it('warns when promotion is switched off', async () => {
+    await open()
+    const region = await edit('Promotion packages')
+    for (let i = 3; i >= 1; i--) {
+      await userEvent.click(within(region).getByRole('button', { name: `Remove package ${i}` }))
+    }
+    const { dialog, confirm } = await saveWithReason(region)
+    expect(dialog).toHaveTextContent('Promotion switched off')
+    expect(dialog).toHaveTextContent("Sellers won't be able to start new promotions. Running promotions continue.")
+    await userEvent.click(confirm)
+    expect(
+      await within(await section('Promotion packages')).findByText(
+        "Promotion is switched off. Sellers can't promote listings.",
+      ),
+    ).toBeInTheDocument()
   })
 })

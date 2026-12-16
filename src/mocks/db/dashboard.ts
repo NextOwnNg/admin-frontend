@@ -1,3 +1,4 @@
+import { PROMOTION_PACKAGES } from '@/mocks/fixtures/promotions-seed'
 import type {
   DashboardData,
   DashboardQuery,
@@ -19,6 +20,8 @@ import { settingsDb } from '@/mocks/db/settings'
 
 export const PILOT_START = '2026-10-01'
 export const MATURITY_DAYS = 7
+/** Promotion launched mid-pilot in the mock (design 2026-12-16) */
+const PROMOTION_START = '2026-11-15'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -39,6 +42,10 @@ type Listing = {
   decision: { at: number; accepted: boolean } | null
   outcome: { at: number; kind: Outcome } | null
   support: { openedAt: number; resolvedAt: number } | null
+  /** A paid promotion on this listing, if any (design 2026-12-16 §5.6) */
+  promotion: { startedAt: number; days: number; priceKobo: number } | null
+  /** Offers received, for the promoted against ordinary comparison */
+  offers: number
 }
 
 /** FNV-1a: a string to a 32-bit seed */
@@ -110,7 +117,15 @@ function listingsOn(day: string): Listing[] {
           supportOpenedAt === null
             ? null
             : { openedAt: supportOpenedAt, resolvedAt: supportOpenedAt + (1 + rand() * 95) * HOUR }
-        out.push({ day, categoryId, areaId, mode, publishedAt, offerAt, decision, outcome, support })
+        // Promotion draws from its own seed, so the other figures stay as they were
+        const promoRand = random(hash(`${day}|${categoryId}|${areaId}|${i}|promotion`))
+        const promoted = day >= PROMOTION_START && promoRand() < 0.15
+        const pkg = PROMOTION_PACKAGES[Math.floor(promoRand() * PROMOTION_PACKAGES.length)]!
+        const promotion = promoted
+          ? { startedAt: publishedAt + promoRand() * 6 * HOUR, days: pkg.days, priceKobo: pkg.priceKobo }
+          : null
+        const offers = offerAt === null ? 0 : 1 + Math.floor(promoRand() * (promoted ? 4 : 2))
+        out.push({ day, categoryId, areaId, mode, publishedAt, offerAt, decision, outcome, support, promotion, offers })
       }
     }
   }
@@ -195,7 +210,45 @@ export function dashboardFor(
   const resolved = opened.filter((l) => happened(l.support!.resolvedAt))
   const supportWeeks = weeks
 
+  // Promotion (design 2026-12-16 §5.6): started and paid within the range; running and active as of now
+  const promoStartedInRange = cohort.filter(
+    (l) => l.promotion && happened(l.promotion.startedAt) && inRange(l.promotion.startedAt),
+  )
+  const live: Listing[] = []
+  for (let day = PILOT_START; day <= today; day = addDays(day, 1)) {
+    for (const l of listingsOn(day)) {
+      if (!happened(l.publishedAt) || l.publishedAt < nowMs - 30 * DAY) continue
+      if (query.category && l.categoryId !== query.category) continue
+      if (query.area && l.areaId !== query.area) continue
+      if (accepted(l)) continue
+      live.push(l)
+    }
+  }
+  const running = live.filter(
+    (l) => l.promotion && happened(l.promotion.startedAt) && nowMs < l.promotion.startedAt + l.promotion.days * DAY,
+  )
+  const offersOf = (listings: Listing[]) => ({
+    listings: listings.length,
+    offers: listings.reduce((n, l) => n + (happened(l.offerAt) ? l.offers : 0), 0),
+  })
+  const promotedCohort = cohort.filter((l) => l.promotion && happened(l.promotion.startedAt))
+  const promotion = {
+    started: promoStartedInRange.length,
+    runningNow: running.length,
+    activeListings: live.length,
+    paidKobo: promoStartedInRange.reduce((n, l) => n + l.promotion!.priceKobo, 0),
+    offers: {
+      promoted: offersOf(promotedCohort),
+      ordinary: offersOf(cohort.filter((l) => !promotedCohort.includes(l))),
+    },
+    weekly: weeks.map((weekStart) => {
+      const inWeek = promoStartedInRange.filter((l) => weekOf(watToday(l.promotion!.startedAt)) === weekStart)
+      return { weekStart, started: inWeek.length, paidKobo: inWeek.reduce((n, l) => n + l.promotion!.priceKobo, 0) }
+    }),
+  }
+
   return {
+    promotion,
     range: { from: query.from, to: query.to },
     pilotStart: PILOT_START,
     dataThrough: new Date(nowMs).toISOString(),

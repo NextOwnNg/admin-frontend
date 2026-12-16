@@ -16,6 +16,7 @@ import { TRANSACTION_OUTCOME, type CaseStatus, type TransactionStatus } from '@/
 import { apiBaseUrl } from '@/lib/env'
 import { auditDb } from '@/mocks/db/audit'
 import { exceptionsDb } from '@/mocks/db/exceptions'
+import { promotionsDb } from '@/mocks/db/promotions'
 import { canSee, casesDb, type Viewer } from '@/mocks/db/cases'
 import { store } from '@/mocks/db/store'
 import { transactionsDb } from '@/mocks/db/transactions'
@@ -166,6 +167,8 @@ function caseAction(c: CaseRecord, body: CaseActionBody, viewer: Signed): Respon
         const redaction = body.action === 'hide' ? 'hidden_by_moderation' : 'removed_by_moderation'
         c.content = { ...c.content!, text: null, redaction }
         c.redaction = redaction
+        // An open checkout closes; the rest of the promotion follows the listing (design 2026-12-16 §6.4a)
+        if (c.content.type === 'listing') promotionsDb.onModeration(c.content.id, body.action)
       }
       after.content = body.action === 'hide' ? 'hidden' : 'removed'
       break

@@ -1,3 +1,4 @@
+import type { PromotionPackage } from '@/lib/api/types/promotions'
 import type { AuditEntry } from '@/lib/api/types/audit'
 
 /**
@@ -22,6 +23,8 @@ export type PilotSettings = {
   photoLimits: { min: number; max: number }
   contentRules: { prohibitedItems: string[]; rulesUrl: string }
   supportContacts: { phone: string; email: string; hours: string }
+  /** Days and price per package; [] switches promotion off (design 2026-12-16 §5.5) */
+  promotionPackages: PromotionPackage[]
   /** IDs that listings or agreements refer to: they can be made inactive, never removed */
   inUse: string[]
 }
@@ -35,6 +38,7 @@ export type SettingsSection =
   | 'photoLimits'
   | 'contentRules'
   | 'supportContacts'
+  | 'promotionPackages'
 
 /** `PUT /admin/settings/:section` */
 export type SettingsUpdateBody<S extends SettingsSection = SettingsSection> = {

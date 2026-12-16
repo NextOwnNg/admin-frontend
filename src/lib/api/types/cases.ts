@@ -1,3 +1,4 @@
+import type { PromotionSummary } from '@/lib/api/types/promotions'
 import type { AuditEntry } from '@/lib/api/types/audit'
 import type { RecordRef } from '@/lib/api/types/records'
 import type { StaffMember, TargetType } from '@/lib/api/types/reference'
@@ -18,7 +19,14 @@ export type PartyRef = {
 }
 
 /** The reported thing as plain text; `text` is null when redacted */
-export type ContentRef = { type: TargetType; id: string; text: string | null; redaction: Redaction }
+export type ContentRef = {
+  type: TargetType
+  id: string
+  text: string | null
+  redaction: Redaction
+  /** A listing's promotion, so moderation confirmations can say what happens to it (design 2026-12-16 §7.2) */
+  promotion?: PromotionSummary | null
+}
 
 export type CaseSummary = {
   id: string

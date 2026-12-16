@@ -6,6 +6,7 @@ import { apiClient } from '@/lib/api/client'
 import type { CaseDetail } from '@/lib/api/types/cases'
 import type { StaffRole } from '@/lib/copy/labels'
 import { casesDb } from '@/mocks/db/cases'
+import { promotionsDb } from '@/mocks/db/promotions'
 import { staffMember } from '@/mocks/fixtures/staff'
 import { REC } from '@/mocks/records-seed'
 import { SCENARIO } from '@/mocks/seed'
@@ -214,5 +215,48 @@ describe('appeals and duplicates (Phase C design §4.4)', () => {
     const appeal = renderWithProviders(routes, { initialPath: `/cases/${SCENARIO.appeal}` })
     await screen.findByRole('region', { name: 'Case status' })
     await expectNoA11yViolations(appeal.container)
+  })
+})
+
+describe('promotion consequences in moderation confirmations (design 2026-12-16 §5.3)', () => {
+  /** Opens an action on a case about a listing and returns the confirmation it reaches */
+  async function confirmationFor(caseId: string, action: 'Hide content' | 'Remove content') {
+    const panel = await openCase(caseId)
+    await userEvent.click(within(panel).getByRole('button', { name: action }))
+    const dialog = await screen.findByRole('dialog', { name: action })
+    await pickReason(dialog, 'Misleading listing (S3)')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Continue' }))
+    return screen.findByRole('dialog', { name: /\?$/ })
+  }
+
+  it('says a hide pauses the promotion', async () => {
+    const confirm = await confirmationFor(SCENARIO.expiringEvidence, 'Hide content')
+    expect(confirm).toHaveTextContent(
+      "It won't be visible to members. Its promotion pauses while the listing is hidden. Paid days aren't used.",
+    )
+  })
+
+  it("says a removal ends the promotion and can't be refunded", async () => {
+    const confirm = await confirmationFor(SCENARIO.expiringEvidence, 'Remove content')
+    expect(confirm).toHaveTextContent(
+      /Its promotion ends\. What's left \((4 days|3 days 23 h)\) is lost; this console can't refund it\./,
+    )
+  })
+
+  it('says the checkout closes', async () => {
+    promotionsDb.set('L-4502', {
+      status: 'awaiting_payment',
+      providerReference: null,
+      paidAt: null,
+      createdAt: new Date().toISOString(),
+    })
+    const confirm = await confirmationFor(SCENARIO.expiringEvidence, 'Hide content')
+    expect(confirm).toHaveTextContent("Its open checkout for promotion closes, so the seller can't pay for it.")
+  })
+
+  it('adds nothing for an ended promotion', async () => {
+    promotionsDb.set('L-4502', { status: 'ended', endedReason: 'days_used', remainingSeconds: 0 })
+    const confirm = await confirmationFor(SCENARIO.expiringEvidence, 'Hide content')
+    expect(confirm).not.toHaveTextContent(/promotion/i)
   })
 })

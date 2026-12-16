@@ -259,3 +259,11 @@ describe('operations dashboard (ADM-FE-10, Phase D design §4)', () => {
     await expectNoA11yViolations(container)
   })
 })
+
+describe('promotion on the dashboard (design 2026-12-16 §5.6)', () => {
+  it('shows the Promotion section from the mock figures', async () => {
+    await open()
+    const region = await screen.findByRole('region', { name: 'Promotion' })
+    expect(region).toHaveTextContent('As reported by the payment provider.')
+  })
+})

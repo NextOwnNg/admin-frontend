@@ -4,6 +4,7 @@ import { ACTIVE_CASE_STATUSES, SEVERITIES, type Severity } from '@/lib/copy/stat
 import type { Overview } from '@/lib/api/types/reference'
 import type { CaseRecord } from '@/mocks/seed'
 import { auditDb, page } from '@/mocks/db/audit'
+import { promotionsDb } from '@/mocks/db/promotions'
 import { reviewsDb } from '@/mocks/db/reviews'
 import { droppedAnswers, reseed, store } from '@/mocks/db/store'
 import { transactionsDb } from '@/mocks/db/transactions'
@@ -103,8 +104,14 @@ export const casesDb = {
     const c = casesDb.record(id)
     if (!c) return undefined
     const { secrets: _secrets, ...rest } = c
+    promotionsDb.sync(now)
     return structuredClone({
       ...rest,
+      // A listing's promotion, for the moderation confirmations (design 2026-12-16 §7.2)
+      content:
+        rest.content?.type === 'listing'
+          ? { ...rest.content, promotion: promotionsDb.summary(rest.content.id) }
+          : rest.content,
       overdue: isOverdue(c, now),
       transactionSummary: c.transactionId ? transactionsDb.summary(c.transactionId) : null,
       history: auditDb.forCase(id),

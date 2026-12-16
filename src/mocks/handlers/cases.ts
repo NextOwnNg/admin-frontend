@@ -4,7 +4,7 @@ import { apiBaseUrl } from '@/lib/env'
 import { CASE_STATUSES, SEVERITIES } from '@/lib/copy/status'
 import { canSee, casesDb } from '@/mocks/db/cases'
 import { TARGET_TYPES } from '@/mocks/handlers/targets'
-import { forbidden, listParam, notFound, oneOf, signedIn } from '@/mocks/handlers/viewer'
+import { forbidden, hasRole, listParam, notFound, oneOf, signedIn } from '@/mocks/handlers/viewer'
 
 const API = `${apiBaseUrl}/admin`
 
@@ -32,7 +32,10 @@ export const caseReadHandlers: RequestHandler[] = [
     if (!record) return notFound()
     // Says nothing about the case: not even that it exists beyond this answer (QA-16)
     if (!canSee(auth.viewer, record)) return forbidden()
-    return HttpResponse.json(casesDb.detail(record.id))
+    const detail = casesDb.detail(record.id)!
+    // Promotion is for moderators and administrators only (design 2026-12-16 non-goals; final review)
+    if (detail.content && !hasRole(auth.viewer, 'moderator', 'administrator')) delete detail.content.promotion
+    return HttpResponse.json(detail)
   }),
 
   http.get(`${API}/overview`, async () => {

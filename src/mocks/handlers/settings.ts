@@ -81,6 +81,12 @@ export const settingsHandlers: RequestHandler[] = [
       if (!parsed.success) return invalid(fieldErrorsOf(parsed.error.issues))
       const inUse = removedInUse(section, current, parsed.data)
       if (inUse) return invalid({ value: inUse })
+      if (section === 'promotionPackages') {
+        // New packages get an id from the server; the list is kept in order of days (design 2026-12-16 §5.5)
+        const rows = parsed.data as PilotSettings['promotionPackages']
+        rows.forEach((row, i) => (row.id ||= `pk-${row.days}d-${current.version + 1}-${i}`))
+        rows.sort((x, y) => x.days - y.days)
+      }
 
       const settings = settingsDb.apply(section, parsed.data, auth.viewer.displayName, reason)
       const auditEntry = auditDb.append({

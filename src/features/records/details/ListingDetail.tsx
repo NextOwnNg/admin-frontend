@@ -1,9 +1,10 @@
-import { EyeOff, ShieldAlert } from 'lucide-react'
+import { EyeOff, Megaphone, ShieldAlert } from 'lucide-react'
 import { KeyValueList } from '@/components/data/KeyValueList'
 import { Timeline } from '@/components/data/Timeline'
 import { MoneyText } from '@/components/domain/MoneyText'
 import { Section } from '@/components/ui/Section'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { PromotionSection } from '@/features/promotions/components/PromotionSection'
 import { ListingPhotos } from '@/features/records/components/ListingPhotos'
 import { RecordDetailLayout } from '@/features/records/components/RecordDetailLayout'
 import { RecordLink } from '@/features/records/components/RecordLink'
@@ -14,6 +15,7 @@ import { ReviewPanel } from '@/features/reviews/components/ReviewPanel'
 import { useSettings } from '@/features/settings/api/useSettings'
 import type { ListingDetail as ListingDetailData } from '@/lib/api/types/records'
 import { FEED_STATUS, LISTING_MODE, LISTING_STATUS } from '@/lib/copy/records'
+import { PROMOTION_COPY } from '@/lib/copy/promotion'
 import { REDACTION } from '@/lib/copy/status'
 import { formatWAT } from '@/lib/time/time'
 
@@ -44,6 +46,9 @@ export function ListingDetail({ listing }: { listing: ListingDetailData }) {
           <StatusBadge {...LISTING_STATUS[listing.status]} />
           {listing.moderation === 'hidden' && (
             <StatusBadge tone="warning" icon={EyeOff} label={REDACTION.hidden_by_moderation} />
+          )}
+          {listing.promotion?.status === 'running' && (
+            <StatusBadge tone="info" icon={Megaphone} label={PROMOTION_COPY.badge} />
           )}
           {listing.moderation === 'removed' && (
             <StatusBadge tone="danger" icon={ShieldAlert} label="Removed by moderation" />
@@ -95,6 +100,7 @@ export function ListingDetail({ listing }: { listing: ListingDetailData }) {
           </blockquote>
         )}
       </Section>
+      <PromotionSection listing={listing} />
       <ListingPhotos
         photos={listing.photos}
         title={listing.title}
