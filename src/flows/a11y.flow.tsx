@@ -26,6 +26,8 @@ const PAGES: [RouteId, string][] = [
   ['records', '/records/listings/L-5101'],
   // Waiting for review: photos and the review panel (design 2026-11-24)
   ['records', '/records/listings/L-5205'],
+  // A promoted listing: the Promotion section and badge (design 2026-12-16)
+  ['records', '/records/listings/L-5201'],
   ['records', '/records/offers/O-6101'],
   ['records', '/records/feed/F-904'],
   ['exceptions', '/exceptions'],
@@ -109,6 +111,28 @@ describe('accessibility of open dialogs at 1440', () => {
     within(panel).getByRole('button', { name: 'Reject' }).focus()
     await userEvent.keyboard('{Enter}')
     await screen.findByRole('dialog', { name: 'Reject listing L-5205' })
+    await settled()
+    await expectNoViolations()
+  })
+
+  it('the End promotion dialog', async () => {
+    await page.viewport(1440, 900)
+    await openConsole('/records/listings/L-5201', 'administrator')
+    const section = await screen.findByRole('region', { name: 'Promotion' }, { timeout: 10_000 })
+    within(section).getByRole('button', { name: 'End promotion' }).focus()
+    await userEvent.keyboard('{Enter}')
+    await screen.findByRole('dialog', { name: 'End promotion on L-5201' })
+    await settled()
+    await expectNoViolations()
+  })
+
+  it('the Promotion packages section in edit', async () => {
+    await page.viewport(1440, 900)
+    await openConsole('/settings', 'administrator')
+    await screen.findByRole('region', { name: 'Promotion packages' }, { timeout: 10_000 })
+    await tabTo('Edit Promotion packages', { max: 200 })
+    await userEvent.keyboard('{Enter}')
+    await screen.findByRole('spinbutton', { name: 'Days for package 1' })
     await settled()
     await expectNoViolations()
   })

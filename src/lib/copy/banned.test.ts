@@ -18,6 +18,10 @@ describe('banned phrases (PRD §4.7)', () => {
   it('detects banned claims case-insensitively', () => {
     expect(findBannedPhrases('Your payment is ESCROW protected')).toEqual(['Escrow protected', 'Escrow'])
     expect(findBannedPhrases('Phone confirmed')).toEqual([])
+    // Promotion (design 2026-12-16): the console never claims a payment or a refund
+    expect(findBannedPhrases('Payment verified')).toEqual(['Payment verified'])
+    expect(findBannedPhrases('a verified payment')).toEqual(['Verified payment'])
+    expect(findBannedPhrases('Refund issued')).toEqual(['Refund issued'])
   })
 
   it('never appear in console source', () => {

@@ -1,5 +1,8 @@
 import { QUICK_SELL_LABELS, SECTION_LABELS } from '@/features/settings/schemas'
+import type { PromotionPackage } from '@/lib/api/types/promotions'
 import type { Category, City, PilotSettings, QuickSellOption, SettingsSection } from '@/lib/api/types/settings'
+import { PROMOTION_COPY } from '@/lib/copy/promotion'
+import { formatNaira } from '@/lib/money/money'
 
 /** Settings in words: what a section holds, and what a change does, for the confirmation and history */
 
@@ -26,6 +29,25 @@ function placeChanges(
     if (old.active !== row.active) lines.push(`Made ${kind} ${row.name} ${row.active ? 'active' : 'inactive'}${suffix}`)
   }
   for (const old of before) if (!after.some((a) => a.id === old.id)) lines.push(`Removed ${kind} ${old.name}${suffix}`)
+  return lines
+}
+
+/** "Added package: 21 days · ₦8,000", "7-day package: ₦3,000 → ₦3,500", "Promotion switched off" (design 2026-12-16 §5.5) */
+function packageChanges(before: PromotionPackage[], after: PromotionPackage[]): string[] {
+  const label = (p: PromotionPackage) => PROMOTION_COPY.package(p.days, p.priceKobo)
+  const lines: string[] = []
+  for (const p of after) {
+    const old = p.id ? before.find((b) => b.id === p.id) : undefined
+    if (!old) lines.push(`Added package: ${label(p)}`)
+    else {
+      if (old.days !== p.days) lines.push(`Package of ${old.days} days: ${old.days} days → ${p.days} days`)
+      if (old.priceKobo !== p.priceKobo) {
+        lines.push(`${p.days}-day package: ${formatNaira(old.priceKobo)} → ${formatNaira(p.priceKobo)}`)
+      }
+    }
+  }
+  for (const old of before) if (!after.some((p) => p.id === old.id)) lines.push(`Removed package: ${label(old)}`)
+  if (before.length > 0 && after.length === 0) lines.push('Promotion switched off')
   return lines
 }
 
@@ -72,6 +94,8 @@ export function changeLines<S extends SettingsSection>(
     }
     case 'categories':
       return placeChanges('category', before as Category[], after as Category[])
+    case 'promotionPackages':
+      return packageChanges(before as PromotionPackage[], after as PromotionPackage[])
     case 'locations': {
       const [b, a] = [before, after] as City[][]
       return [
@@ -105,6 +129,12 @@ export function sectionSummary<S extends SettingsSection>(section: S, value: Pil
     case 'supportContacts': {
       const s = value as PilotSettings['supportContacts']
       return [`Phone: ${s.phone}`, `Email: ${s.email}`, `Hours: ${s.hours}`]
+    }
+    case 'promotionPackages': {
+      const packages = value as PromotionPackage[]
+      return packages.length === 0
+        ? [PROMOTION_COPY.packagesOff]
+        : packages.map((p) => PROMOTION_COPY.package(p.days, p.priceKobo))
     }
     case 'categories':
       return [(value as Category[]).map((c) => (c.active ? c.name : `${c.name} (inactive)`)).join(', ')]

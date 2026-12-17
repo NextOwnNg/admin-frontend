@@ -15,6 +15,7 @@ export const SECTION_LABELS: Record<SettingsSection, string> = {
   photoLimits: 'Photo limits',
   contentRules: 'Content rules',
   supportContacts: 'Support contacts',
+  promotionPackages: 'Promotion packages',
 }
 
 export const SETTINGS_SECTIONS = Object.keys(SECTION_LABELS) as SettingsSection[]
@@ -121,6 +122,39 @@ const supportContacts = z.object({
     .max(120, { error: 'Use 2 to 120 characters.' }),
 })
 
+/** Promotion packages (design 2026-12-16 §5.5), DRAFT limits: 1–60 days, ₦100–₦100,000 in whole naira, up to 5 */
+const promotionPackage = z.object({
+  /** Empty for a new package: the API assigns the id */
+  id: z.string().default(''),
+  days: z
+    .number({ error: 'Enter a whole number of days.' })
+    .int({ error: 'Enter a whole number of days.' })
+    .min(1, { error: 'At least 1 day.' })
+    .max(60, { error: 'Up to 60 days.' }),
+  priceKobo: z
+    .number({ error: 'Enter a price.' })
+    .min(10_000, { error: 'Price must be at least ₦100.' })
+    .max(10_000_000, { error: 'Price can be at most ₦100,000.' })
+    .refine((kobo) => kobo % 100 === 0, { error: 'Use whole naira.' }),
+})
+
+const promotionPackages = z
+  .array(promotionPackage)
+  .max(5, { error: 'Up to 5 packages.' })
+  .superRefine((rows, ctx) => {
+    const seen = new Set<number>()
+    rows.forEach((row, index) => {
+      if (seen.has(row.days)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Each package needs a different number of days.',
+          path: [index, 'days'],
+        })
+      }
+      seen.add(row.days)
+    })
+  })
+
 export const SECTION_SCHEMAS = {
   locations,
   categories,
@@ -132,4 +166,5 @@ export const SECTION_SCHEMAS = {
   photoLimits,
   contentRules,
   supportContacts,
+  promotionPackages,
 } satisfies { [S in SettingsSection]: z.ZodType<PilotSettings[S]> }

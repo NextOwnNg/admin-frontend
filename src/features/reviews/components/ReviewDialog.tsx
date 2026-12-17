@@ -15,6 +15,7 @@ import { newIdempotencyKey } from '@/lib/api/idempotency'
 import { useReasonCodes } from '@/lib/api/reference'
 import type { ListingDetail } from '@/lib/api/types/records'
 import { ROLE_LABELS } from '@/lib/copy/labels'
+import { promotionConsequence } from '@/lib/copy/promotion'
 import { REVIEW_COPY, SELLER_MESSAGE_MAX } from '@/lib/copy/review'
 import { useSessionStore } from '@/stores/session'
 
@@ -247,7 +248,13 @@ function ReviewForm({
         title={config.title(listing.id)}
         actor={actor}
         target={`${listing.title} (${listing.id})`}
-        consequence={config.consequence}
+        consequence={
+          mode === 'overturn_approval'
+            ? [config.consequence, promotionConsequence('overturn_approval', listing.promotion)]
+                .filter(Boolean)
+                .join(' ')
+            : config.consequence
+        }
         reason={reason?.label}
         confirmLabel={config.confirm}
         tone={mode === 'overturn_rejection' ? 'standard' : 'destructive'}

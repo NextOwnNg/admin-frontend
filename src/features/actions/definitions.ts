@@ -3,6 +3,7 @@ import type { TargetType } from '@/lib/api/types/reference'
 import type { TransactionDetail, TransactionOutcome } from '@/lib/api/types/transactions'
 import type { StaffRole } from '@/lib/copy/labels'
 import { TARGET_TYPE_LABELS } from '@/lib/copy/labels'
+import { promotionConsequence } from '@/lib/copy/promotion'
 
 /**
  * Every privileged action, in one place so Phase C reuses them (design §4.5, §9a). Which roles may take
@@ -62,6 +63,14 @@ export function closeOutcomesFor(kind: CaseDetail['kind']): [CloseOutcome, strin
   return kind === 'appeal' ? all.filter(([o]) => o === 'upheld') : all.filter(([o]) => o !== 'upheld')
 }
 
+/** A listing's paid promotion, said before the action is confirmed (design 2026-12-16 §5.3) */
+function withPromotion(consequence: string, action: 'hide' | 'remove', { target, context }: CopyContext) {
+  const content = context.kind === 'case' ? context.caseDetail.content : null
+  const extra =
+    target.type === 'listing' && content?.id === target.id ? promotionConsequence(action, content.promotion) : null
+  return extra ? `${consequence} ${extra}` : consequence
+}
+
 const days = (values: ActionValues) => (values.durationDays === '1' ? '1 day' : `${values.durationDays ?? ''} days`)
 const reservationTitle = ({ context, values }: CopyContext) =>
   context.kind === 'transaction'
@@ -85,7 +94,7 @@ export const ACTIONS: ActionDefinition[] = [
     fields: ['note'],
     required: [],
     confirmTitle: ({ target }) => `Hide ${target.label}?`,
-    consequence: () => "It won't be visible to members.",
+    consequence: (ctx) => withPromotion("It won't be visible to members.", 'hide', ctx),
   },
   {
     id: 'remove',
@@ -97,7 +106,7 @@ export const ACTIONS: ActionDefinition[] = [
     fields: ['note'],
     required: [],
     confirmTitle: ({ target }) => `Remove ${target.label}?`,
-    consequence: () => "It will be removed for everyone. This can't be undone.",
+    consequence: (ctx) => withPromotion("It will be removed for everyone. This can't be undone.", 'remove', ctx),
   },
   {
     id: 'warn',

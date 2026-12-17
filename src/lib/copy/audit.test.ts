@@ -13,5 +13,8 @@ describe('listing review in the moderation log (design 2026-11-24 §5.2)', () =>
     expect(auditSentence({ actor: 'Ngozi Adeyemi', action: 'overturn_review', target })).toBe(
       'Ngozi Adeyemi overturned the review of Xbox Series S',
     )
+    expect(
+      auditSentence({ actor: 'Ngozi Adeyemi', action: 'end_promotion', target: { ...target, label: 'Standing fan' } }),
+    ).toBe('Ngozi Adeyemi ended the promotion on Standing fan')
   })
 })

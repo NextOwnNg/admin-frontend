@@ -9,6 +9,7 @@ import { formatDay } from '@/features/dashboard/format'
 import { FunnelSection } from '@/features/dashboard/sections/FunnelSection'
 import { LiquiditySection } from '@/features/dashboard/sections/LiquiditySection'
 import { ModeRatesSection } from '@/features/dashboard/sections/ModeRatesSection'
+import { PromotionSection } from '@/features/dashboard/sections/PromotionSection'
 import { SupportSection } from '@/features/dashboard/sections/SupportSection'
 import { TrustSection } from '@/features/dashboard/sections/TrustSection'
 import { PILOT_START_HINT, rangeError } from '@/features/dashboard/range'
@@ -29,6 +30,7 @@ function Figures({ data, showAreas }: { data: DashboardData; showAreas: boolean 
       <LiquiditySection data={data} showAreas={showAreas} />
       <TrustSection data={data} />
       <SupportSection data={data} />
+      <PromotionSection data={data} />
     </>
   )
 }

@@ -14,6 +14,14 @@ const rejection = (code: string, label: string): ReasonCode => ({
   appliesTo: ['listing'],
 })
 
+const promo = (code: string, label: string): ReasonCode => ({
+  code,
+  label,
+  severity: null,
+  kind: 'promotion',
+  appliesTo: ['listing'],
+})
+
 export const REASON_CODES: ReasonCode[] = [
   {
     code: 'THREAT',
@@ -141,5 +149,10 @@ export const REASON_CODES: ReasonCode[] = [
   rejection('REJECT_CATEGORY', 'Wrong category'),
   rejection('REJECT_MISLEADING', 'Price or description is misleading'),
   rejection('REJECT_OTHER', 'Something else'),
+  // Ending a promotion (design 2026-12-16 §5.4): DRAFT list for the PM
+  promo('PROMO_AD_RULES', 'Breaks advertising rules'),
+  promo('PROMO_CATEGORY', "Category can't be promoted"),
+  promo('PROMO_MISLEADING', 'Misleading promotion'),
+  promo('PROMO_OTHER', 'Something else'),
   { code: 'REVIEW_ERROR', label: 'Rejected in error', severity: null, kind: 'decision', appliesTo: ['listing'] },
 ]

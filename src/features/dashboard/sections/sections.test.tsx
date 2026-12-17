@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { FunnelSection } from '@/features/dashboard/sections/FunnelSection'
 import { LiquiditySection } from '@/features/dashboard/sections/LiquiditySection'
 import { ModeRatesSection } from '@/features/dashboard/sections/ModeRatesSection'
+import { PromotionSection } from '@/features/dashboard/sections/PromotionSection'
 import { SupportSection } from '@/features/dashboard/sections/SupportSection'
 import { TrustSection } from '@/features/dashboard/sections/TrustSection'
 import { percentOf } from '@/features/dashboard/format'
@@ -192,5 +193,62 @@ describe('liquidity, cancellations and support (Phase D design §4.2)', () => {
     await expectNoA11yViolations(container)
     for (const button of screen.getAllByRole('button', { name: 'Table' })) await userEvent.click(button)
     await expectNoA11yViolations(container)
+  })
+})
+
+describe('promotion (design 2026-12-16 §5.6)', () => {
+  it('shows promotion figures, the share and the total paid with its caption', async () => {
+    const { container } = show(<PromotionSection data={sampleDashboard()} />)
+    const region = screen.getByRole('region', { name: 'Promotion' })
+    expect(region).toHaveTextContent('Promotions started12')
+    expect(region).toHaveTextContent('Running now5')
+    expect(region).toHaveTextContent('13% (5 of 40)')
+    expect(region).toHaveTextContent('₦36,000')
+    expect(region).toHaveTextContent("As reported by the payment provider. Refunds, if any, aren't shown here.")
+    expect(region).toHaveTextContent('Promoted: 2.4 offers per listing (10 listings) · Ordinary: 1.1 (100 listings)')
+    expect(region).toHaveTextContent(
+      "For comparison only. Sellers who promote may differ in other ways, so this doesn't show that promotion causes offers.",
+    )
+    await expectNoA11yViolations(container)
+  })
+
+  it('says when there is nothing to compare against', () => {
+    const data = sampleDashboard()
+    show(
+      <PromotionSection
+        data={{
+          ...data,
+          promotion: { ...data.promotion, offers: { ...data.promotion.offers, ordinary: { listings: 0, offers: 0 } } },
+        }}
+      />,
+    )
+    expect(screen.getByRole('region', { name: 'Promotion' })).toHaveTextContent(
+      'Ordinary: No ordinary listings in this range',
+    )
+  })
+
+  it('says No promotions yet', () => {
+    const data = sampleDashboard()
+    const none = {
+      started: 0,
+      runningNow: 0,
+      activeListings: 40,
+      paidKobo: 0,
+      offers: { promoted: { listings: 0, offers: 0 }, ordinary: { listings: 50, offers: 60 } },
+      weekly: [],
+    }
+    show(<PromotionSection data={{ ...data, promotion: none }} />)
+    expect(screen.getByRole('region', { name: 'Promotion' })).toHaveTextContent('No promotions yet.')
+  })
+
+  it('offers the weekly figures as a table', async () => {
+    show(<PromotionSection data={sampleDashboard()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Table' }))
+    const table = screen.getByRole('table', { name: 'Promotions by week' })
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Week of', 'Started', 'Paid'])
   })
 })

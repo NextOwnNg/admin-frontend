@@ -28,6 +28,7 @@ import type { SearchResponse } from '@/lib/api/types/search'
 import { recordHref } from '@/lib/copy/records'
 import { ACTIVE_CASE_STATUSES, REDACTION } from '@/lib/copy/status'
 import { auditDb, page } from '@/mocks/db/audit'
+import { promotionsDb } from '@/mocks/db/promotions'
 import { reviewOf } from '@/mocks/db/review-state'
 import { store } from '@/mocks/db/store'
 import { placeholderPhotos } from '@/mocks/fixtures/listing-photos'
@@ -85,7 +86,7 @@ const feedRef = (f: FeedRec): RecordRef => ({ kind: 'feed', id: f.id, label: fee
 
 // Rows
 
-function listingModeration(l: ListingRec): ModerationState {
+export function listingModeration(l: ListingRec): ModerationState {
   const redaction = liveRedaction(l.id, l.redaction)
   if (l.moderation === 'removed' || redaction === 'removed_by_moderation') return 'removed'
   return redaction === 'hidden_by_moderation' ? 'hidden' : l.moderation
@@ -135,6 +136,7 @@ export const listingRow = (l: ListingRec): ListingRow => ({
   moderation: listingModeration(l),
   category: l.category,
   area: l.area,
+  promotion: promotionsDb.summary(l.id),
 })
 
 function offerRow(o: OfferRec): OfferRow {
@@ -229,6 +231,13 @@ const csv = (params: URLSearchParams, key: string) =>
     .map((v) => v.trim())
     .filter(Boolean)
 
+/** The promotion filter (design 2026-12-16 §7.2): the latest promotion's status, or none */
+function matchesPromotion(l: ListingRow, wanted: string | null) {
+  if (!wanted) return true
+  if (wanted === 'none') return l.promotion === null
+  return l.promotion?.status === wanted
+}
+
 /** Each browser's own filters (Phase C design §4.1); unknown values match nothing they name */
 function matchesFilters(kind: RecordKind, row: RecordRowFor[RecordKind], params: URLSearchParams): boolean {
   const has = (key: string, value: string) => {
@@ -252,7 +261,8 @@ function matchesFilters(kind: RecordKind, row: RecordRowFor[RecordKind], params:
         has('category', l.category) &&
         has('area', l.area) &&
         (modes.length === 0 || l.modes.some((m) => modes.includes(m))) &&
-        (params.get('urgent') !== '1' || l.urgentUntil !== null)
+        (params.get('urgent') !== '1' || l.urgentUntil !== null) &&
+        matchesPromotion(l, params.get('promotion'))
       )
     }
     case 'offers':
@@ -378,6 +388,8 @@ function listingDetail(l: ListingRec): ListingDetail {
     },
     version: l.version,
     review: reviewOf(l),
+    promotion: promotionsDb.current(l.id),
+    promotionHistory: promotionsDb.history(l.id),
     links: [
       ...group('Seller', [memberRef(l.sellerId)]),
       ...group('Item', [itemRef(l.itemId)]),
@@ -436,9 +448,17 @@ function reportDetail(rep: ReportRec): ReportDetail {
 
 export const recordsDb = {
   list<K extends RecordKind>(kind: K, params: URLSearchParams): RecordPage<RecordRowFor[K]> {
+    promotionsDb.sync()
     const q = (params.get('q') ?? '').trim().toLowerCase()
     const rows = rowsFor(kind)
-      .filter(({ row, text }) => !q || row.id.toLowerCase().startsWith(q) || text.toLowerCase().includes(q))
+      .filter(
+        ({ row, text }) =>
+          !q ||
+          row.id.toLowerCase().startsWith(q) ||
+          text.toLowerCase().includes(q) ||
+          // A payment or checkout reference finds its listing (design 2026-12-16 §5.2)
+          (kind === 'listings' && promotionsDb.matchesReference(row.id, q)),
+      )
       .filter(({ row }) => matchesFilters(kind, row, params))
       .sort((a, b) => b.at.localeCompare(a.at) || b.row.id.localeCompare(a.row.id))
       .map(({ row }) => row)
@@ -446,6 +466,7 @@ export const recordsDb = {
   },
 
   detail<K extends DetailKind>(kind: K, id: string): RecordDetailFor[K] | undefined {
+    promotionsDb.sync()
     const r = records()
     const find: { [P in DetailKind]: () => RecordDetailFor[P] | undefined } = {
       users: () => {

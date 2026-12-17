@@ -3,7 +3,7 @@
  * (§13.3: thresholds are the founding team's to set after the baseline).
  */
 
-export type DashboardSectionId = 'funnel' | 'modes' | 'liquidity' | 'trust' | 'support'
+export type DashboardSectionId = 'funnel' | 'modes' | 'liquidity' | 'trust' | 'support' | 'promotion'
 
 export const DASHBOARD_COPY = {
   funnel: {
@@ -38,6 +38,11 @@ export const DASHBOARD_COPY = {
     title: 'Support effort',
     definition:
       'Support cases opened and resolved, median time to resolve, and cases per 100 accepted. Support minutes and variable operating cost per completed deal need inputs from operations.',
+  },
+  promotion: {
+    title: 'Promotion',
+    definition:
+      'Paid promotions that started in the range, those running now, the share of active listings promoted, and what was paid at the prices paid. Offers per listing compare promoted and ordinary listings live in the range.',
   },
 } as const
 

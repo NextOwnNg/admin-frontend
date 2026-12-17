@@ -2,6 +2,7 @@ import { Button, Modal } from '@heroui/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Banner } from '@/components/ui/Banner'
+import { PROMOTION_COPY } from '@/lib/copy/promotion'
 import { Field } from '@/components/ui/Field'
 import { getSettings, settingsQueryKey, useUpdateSettings } from '@/features/settings/api/useSettings'
 import { changeLines, fieldName } from '@/features/settings/changes'
@@ -117,6 +118,14 @@ export function SettingsConfirmDialog<S extends SettingsSection>({
                 {lines.length === 0 ? <li>No changes</li> : lines.map((line) => <li key={line}>{line}</li>)}
               </ul>
               <p className="rounded-small bg-cloud p-3 text-compact text-ink">{AGREEMENTS_NOTICE}</p>
+              {section === 'promotionPackages' && (
+                <p className="rounded-small bg-cloud p-3 text-compact text-ink">
+                  {PROMOTION_COPY.packagesKept}
+                  {(after as unknown[]).length === 0 && (before as unknown[]).length > 0
+                    ? ` ${PROMOTION_COPY.packagesSwitchingOff}`
+                    : ''}
+                </p>
+              )}
               <Field
                 label="Why are you changing this?"
                 hint="At least 10 characters. It appears in the history and the moderation log."

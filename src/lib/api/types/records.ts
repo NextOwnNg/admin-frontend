@@ -1,5 +1,6 @@
 import type { AuditEntry } from '@/lib/api/types/audit'
 import type { CaseSummary, Redaction } from '@/lib/api/types/cases'
+import type { AdminPromotion, PromotionSummary } from '@/lib/api/types/promotions'
 import type { ItemCondition, ListingPhoto, ListingReview } from '@/lib/api/types/reviews'
 import type { TargetType } from '@/lib/api/types/reference'
 import type { OfferVersion, Reservation } from '@/lib/api/types/transactions'
@@ -55,6 +56,8 @@ export type ListingRow = {
   moderation: ModerationState
   category: string
   area: string
+  /** The latest promotion, if any (design 2026-12-16 §7.2) */
+  promotion: PromotionSummary | null
 }
 
 export type OfferRow = {
@@ -143,6 +146,10 @@ export type ListingDetail = ListingRow &
     version: number
     /** Null when the listing never went through review */
     review: ListingReview | null
+    /** The current (not ended) promotion */
+    promotion: AdminPromotion | null
+    /** Ended promotions, newest first, including unpaid checkouts */
+    promotionHistory: AdminPromotion[]
   }
 
 export type OfferDetail = OfferRow & DetailBase & { versions: OfferVersion[]; transaction: RecordRef | null }

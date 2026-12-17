@@ -1,13 +1,17 @@
 import type { SettingsVersion } from '@/lib/api/types/settings'
 import { initialSettings } from '@/mocks/fixtures/settings'
+import { buildPromotions } from '@/mocks/fixtures/promotions-seed'
 import { buildRecords } from '@/mocks/records-seed'
 import { buildSeed } from '@/mocks/seed'
 
 function build(now: number) {
   const base = buildSeed(now)
+  const records = buildRecords(now, base)
+  const sellerOf = (listingId: string) => records.listings.find((l) => l.id === listingId)?.sellerId ?? ''
   return {
     ...base,
-    records: buildRecords(now, base),
+    records,
+    promotions: buildPromotions(now, sellerOf),
     settings: initialSettings(now),
     settingsHistory: [] as SettingsVersion[],
   }

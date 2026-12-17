@@ -5,6 +5,7 @@ import { caseReadHandlers } from '@/mocks/handlers/cases'
 import { clientErrorHandlers } from '@/mocks/handlers/client-errors'
 import { dashboardHandlers } from '@/mocks/handlers/dashboard'
 import { exceptionHandlers } from '@/mocks/handlers/exceptions'
+import { promotionHandlers } from '@/mocks/handlers/promotions'
 import { recordHandlers } from '@/mocks/handlers/records'
 import { referenceHandlers } from '@/mocks/handlers/reference'
 import { reviewHandlers } from '@/mocks/handlers/reviews'
@@ -23,6 +24,7 @@ export const handlers: RequestHandler[] = [
   ...referenceHandlers,
   ...recordHandlers,
   ...reviewHandlers,
+  ...promotionHandlers,
   ...exceptionHandlers,
   ...searchHandlers,
   ...settingsHandlers,

@@ -3,6 +3,7 @@ import { Controller, useFieldArray, useWatch, type FieldValues, type UseFormRetu
 import { PlainButton } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { QUICK_SELL_LABELS } from '@/features/settings/schemas'
+import { PROMOTION_COPY } from '@/lib/copy/promotion'
 import type { QuickSellOption, SettingsSection } from '@/lib/api/types/settings'
 
 /**
@@ -286,6 +287,65 @@ function SupportFields({ form }: Props) {
   )
 }
 
+/** Promotion packages (design 2026-12-16 §5.5): days and a price in whole naira, stored as kobo */
+function PackageFields({ form }: Props) {
+  const packages = useFieldArray({ control: form.control, name: 'value' })
+  return (
+    <fieldset className="flex flex-col gap-3">
+      <legend className="sr-only">Promotion packages</legend>
+      {packages.fields.length === 0 && <p className="text-compact text-muted">{PROMOTION_COPY.packagesOff}</p>}
+      {packages.fields.map((row, i) => (
+        <div key={row.id} className="flex flex-wrap items-end gap-3">
+          <NumberInput form={form} path={`value.${i}.days`} label={`Days for package ${i + 1}`} />
+          <Controller
+            control={form.control}
+            name={`value.${i}.priceKobo`}
+            render={({ field }) => (
+              <Field label={`Price for package ${i + 1} (₦)`} error={errorAt(form, `value.${i}.priceKobo`)}>
+                {({ inputId, describedBy, invalid }) => (
+                  <input
+                    id={inputId}
+                    type="number"
+                    inputMode="numeric"
+                    aria-describedby={describedBy}
+                    aria-invalid={invalid || undefined}
+                    className="field-input h-control-compact w-32 text-compact tabular-nums"
+                    value={typeof field.value === 'number' && !Number.isNaN(field.value) ? field.value / 100 : ''}
+                    onChange={(e) => field.onChange(e.target.value === '' ? Number.NaN : Number(e.target.value) * 100)}
+                    onBlur={field.onBlur}
+                  />
+                )}
+              </Field>
+            )}
+          />
+          <PlainButton
+            size="compact"
+            variant="ghost"
+            aria-label={`Remove package ${i + 1}`}
+            onClick={() => packages.remove(i)}
+          >
+            <Trash2 aria-hidden className="size-4" />
+            Remove
+          </PlainButton>
+        </div>
+      ))}
+      {errorAt(form, 'value') && <p className="text-compact text-danger">{errorAt(form, 'value')}</p>}
+      {packages.fields.length < 5 && (
+        <div>
+          <PlainButton
+            size="compact"
+            variant="secondary"
+            onClick={() => packages.append({ id: '', days: Number.NaN, priceKobo: Number.NaN })}
+          >
+            <Plus aria-hidden className="size-4" />
+            Add package
+          </PlainButton>
+        </div>
+      )}
+    </fieldset>
+  )
+}
+
 /** The fields for one section */
 export function SectionFields({ section, form, inUse }: Props & { section: SettingsSection }) {
   switch (section) {
@@ -310,5 +370,7 @@ export function SectionFields({ section, form, inUse }: Props & { section: Setti
       return <ContentRuleFields form={form} inUse={inUse} />
     case 'supportContacts':
       return <SupportFields form={form} inUse={inUse} />
+    case 'promotionPackages':
+      return <PackageFields form={form} inUse={inUse} />
   }
 }

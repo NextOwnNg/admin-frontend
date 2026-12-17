@@ -86,3 +86,32 @@ describe('settings rules (Phase C design §4.5)', () => {
     expect(check('supportContacts', { ...support, email: 'nope' }).success).toBe(false)
   })
 })
+
+describe('promotion packages (design 2026-12-16 §5.5)', () => {
+  const pkg = (days: number, priceKobo: number, id = '') => ({ id, days, priceKobo })
+  const errors = (value: unknown) => {
+    const result = SECTION_SCHEMAS.promotionPackages.safeParse(value)
+    return result.success ? {} : Object.fromEntries(result.error.issues.map((i) => [i.path.join('.'), i.message]))
+  }
+
+  it('accepts the placeholder packages, and none at all', () => {
+    expect(errors([pkg(3, 150_000, 'p3'), pkg(7, 300_000, 'p7')])).toEqual({})
+    expect(errors([])).toEqual({})
+  })
+
+  it('refuses a repeated number of days on the second row', () => {
+    expect(errors([pkg(7, 300_000), pkg(7, 350_000)])).toEqual({
+      '1.days': 'Each package needs a different number of days.',
+    })
+  })
+
+  it('refuses a price under ₦100, part naira, and more than 60 days', () => {
+    expect(errors([pkg(3, 9_900)])['0.priceKobo']).toBe('Price must be at least ₦100.')
+    expect(errors([pkg(3, 150_050)])['0.priceKobo']).toBe('Use whole naira.')
+    expect(errors([pkg(61, 150_000)])['0.days']).toBe('Up to 60 days.')
+  })
+
+  it('refuses six packages', () => {
+    expect(errors([1, 2, 3, 4, 5, 6].map((d) => pkg(d, 100_000)))['']).toBe('Up to 5 packages.')
+  })
+})

@@ -9,7 +9,7 @@ import { commaList, CURSOR } from '@/hooks/useUrlFilters'
 import { PLACE_NAME, useAreaOptions, useCategoryOptions } from '@/features/records/filter-options'
 import { useReasonCodes } from '@/lib/api/reference'
 import { ReasonText } from '@/features/records/components/ReasonText'
-import type { RecordKind, RecordRowFor } from '@/lib/api/types/records'
+import type { ListingRow, RecordKind, RecordRowFor } from '@/lib/api/types/records'
 import { TARGET_TYPE_LABELS } from '@/lib/copy/labels'
 import {
   AVAILABILITY,
@@ -19,6 +19,7 @@ import {
   memberStatusText,
   OFFER_STATUS,
 } from '@/lib/copy/records'
+import { formatRemaining, WAITING_REASONS } from '@/lib/copy/promotion'
 import { REDACTION, TRANSACTION_FLAG, TRANSACTION_STATUS } from '@/lib/copy/status'
 import { cashDirection } from '@/lib/money/money'
 import { formatWAT, formatWATDate } from '@/lib/time/time'
@@ -45,6 +46,28 @@ export type BrowserConfig<K extends RecordKind> = {
   noun: string
   columns: Column<RecordRowFor[K]>[]
   filters: FilterSpec[]
+  /** What the search also finds, when more than IDs and names: "ID, name or payment reference" */
+  searchFinds?: string
+}
+
+/** The promotion filter (design 2026-12-16 §5.2) */
+const PROMOTION_FILTER = {
+  running: 'Running',
+  waiting: 'Waiting',
+  awaiting_payment: 'Awaiting payment',
+  ended: 'Ended',
+  none: 'None',
+}
+
+/** "Running · 6 days 4 h left", "Waiting: under review", "Checkout open", or nothing */
+function promotionCell(p: ListingRow['promotion']) {
+  if (!p) return null
+  if (p.status === 'running')
+    return <span className="tabular-nums">Running · {formatRemaining(p.remainingSeconds)} left</span>
+  if (p.status === 'waiting')
+    return `Waiting: ${p.waitingBecause ? WAITING_REASONS[p.waitingBecause] : 'listing not live'}`
+  if (p.status === 'awaiting_payment') return 'Checkout open'
+  return 'Ended'
 }
 
 const options = <T extends string>(labels: Record<T, string | { label: string }>): FilterOption[] =>
@@ -153,6 +176,11 @@ export const BROWSERS: { [K in RecordKind]: BrowserConfig<K> } = {
               ? 'Removed by moderation'
               : null,
       },
+      {
+        id: 'promotion',
+        header: 'Promotion',
+        cell: (l) => promotionCell(l.promotion),
+      },
     ],
     filters: [
       { key: 'status', label: 'Status', multiple: true, options: options(LISTING_STATUS) },
@@ -160,7 +188,9 @@ export const BROWSERS: { [K in RecordKind]: BrowserConfig<K> } = {
       { key: 'area', label: 'Area', multiple: false, options: useAreaOptions, pattern: PLACE_NAME },
       { key: 'mode', label: 'Mode', multiple: true, options: options(LISTING_MODE) },
       { key: 'urgent', label: 'Quick Sell', multiple: false, options: [{ value: '1', label: 'Quick Sell only' }] },
+      { key: 'promotion', label: 'Promotion', multiple: false, options: options(PROMOTION_FILTER) },
     ],
+    searchFinds: 'ID, name or payment reference',
   },
   offers: {
     kind: 'offers',

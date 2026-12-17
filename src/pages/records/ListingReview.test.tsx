@@ -239,3 +239,23 @@ describe('final review fixes', () => {
     expect(screen.queryByText('That was the last one')).not.toBeInTheDocument()
   })
 })
+
+describe('promotion and review decisions (design 2026-12-16 §5.3, §6.8)', () => {
+  it('says an overturned approval pauses the promotion', async () => {
+    await signInAs('administrator')
+    const { panel } = await open('L-5235', 'Standing fan')
+    await userEvent.click(panel().getByRole('button', { name: 'Overturn approval' }))
+    const dialog = await fillReject('Price or description is misleading')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Continue' }))
+    const modal = await screen.findByRole('dialog', { name: 'Overturn the approval of L-5235?' })
+    expect(modal).toHaveTextContent('Its promotion pauses until the listing is live again.')
+  })
+
+  it('says nothing about promotion on Approve', async () => {
+    await signInAs('moderator')
+    const { panel } = await open('L-5233', 'Wristwatch')
+    await userEvent.click(panel().getByRole('button', { name: 'Approve' }))
+    const modal = await screen.findByRole('dialog', { name: 'Approve L-5233?' })
+    expect(modal).not.toHaveTextContent(/promotion/i)
+  })
+})
